@@ -64,18 +64,38 @@ struct LayoutView: View {
         _selectedKey = State(initialValue: initialSelected)
     }
 
+    @State private var learning = false
     var body: some View {
         Group {
             if scrolls {
-                // The editor is DOCKED below the scroll (not appended after the long list), so
-                // selecting a row always shows its editor in the viewport instead of a screen below.
-                VStack(spacing: 0) {
-                    ScrollView { pageBody }
-                    if selectedKey != nil, onSave != nil {
-                        Divider()
-                        editorPanel.background(.bar)
-                    }
+                HStack(spacing: 0) {
+                    ScrollView { hub }.frame(width: 206).background(.bar)
+                    Divider()
+                    ScrollView {
+                        VStack(spacing: 16) {
+                            RemoteView(highlightedKey: .constant(selectedKey != nil ? (editBase == "button.select" ? "select" : editBase) : highlightedKey),
+                                       onSelect: { selectedKey = $0 == "select" ? "button.select" : $0 })
+                            Toggle(rf("Learn buttons", "识别遥控器按键"), isOn: $learning)
+                                .toggleStyle(.switch).onChange(of: learning) { RemoteLearning.active = $0 }
+                        }.padding(.vertical, 18)
+                    }.frame(width: 242)
+                    Divider()
+                    VStack(spacing: 0) {
+                        layerBar
+                        if selectedKey != nil { ScrollView { editorPanel }.frame(height: 330) }
+                        ScrollView { VStack(spacing: 12) {
+                            ForEach(Self.groups, id: \.name) { group in groupCard(group).padding(.horizontal,22) }
+                        }.padding(.vertical,16) }
+                    }.frame(maxWidth: .infinity)
                 }
+                .onReceive(NotificationCenter.default.publisher(for: RemoteLearning.picked)) { note in
+                    selectedKey = note.object as? String
+                    learning = false
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { _ in
+                    learning = false
+                }
+                .onDisappear { learning = false; RemoteLearning.active = false }
             } else {
                 pageBody   // snapshot mode (onSave == nil → no editor anyway)
             }
@@ -103,9 +123,9 @@ struct LayoutView: View {
             HStack(spacing: 8) {
                 Image(systemName: "square.stack.3d.up.fill")
                     .font(.system(size: 11)).foregroundStyle(editLayer == nil ? .secondary : Color.accentColor)
-                Text("Editing").font(.system(size: 11.5)).foregroundStyle(.secondary)
+                Text(rf("Editing","编辑")).font(.system(size: 11.5)).foregroundStyle(.secondary)
                 Picker("", selection: $editLayer) {
-                    Text("base bindings").tag(String?.none)
+                    Text(rf("Base bindings","基本按键")).tag(String?.none)
                     ForEach(layerNames, id: \.self) { Text("layer \($0)").tag(String?.some($0)) }
                 }
                 .labelsHidden().fixedSize()
@@ -147,8 +167,8 @@ struct LayoutView: View {
             if b == def { return false }
             return chipTitle(a, apps: apps, isDefault: false) < chipTitle(b, apps: apps, isDefault: false)
         }
-        return HStack(spacing: 8) {
-            Text("APP")
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(rf("Profiles", "应用配置"))
                 .font(.system(size: 11, weight: .heavy)).tracking(1)
                 .foregroundStyle(.secondary)
             ForEach(modes, id: \.self) { m in
@@ -176,7 +196,7 @@ struct LayoutView: View {
                         .fill(on ? Color.white.opacity(0.22) : Color(nsColor: .textBackgroundColor)))
                     .overlay(RoundedRectangle(cornerRadius: 6)
                         .stroke(on ? Color.clear : Color.secondary.opacity(0.25), lineWidth: 1))
-                Text(title).font(.system(size: 13, weight: .medium))
+                Text(tr(title)).font(.system(size: 13, weight: .medium))
                 Text("\(count)").font(.system(size: 11, weight: .semibold))
                     .monospacedDigit().opacity(0.65)
             }
@@ -201,7 +221,7 @@ struct LayoutView: View {
                     .frame(width: 22, height: 22)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25), lineWidth: 1))
-                Text("Add…").font(.system(size: 13))
+                Text(tr("Add…")).font(.system(size: 13))
             }
             .padding(.leading, 9).padding(.trailing, 13).padding(.vertical, 7)
             .foregroundStyle(.secondary)
@@ -216,31 +236,31 @@ struct LayoutView: View {
     private var addPopover: some View {
         VStack(alignment: .leading, spacing: 12) {
             Picker("", selection: $addIsLayer) {
-                Text("App profile").tag(false)
-                Text("Layer").tag(true)
+                Text(tr("App profile")).tag(false)
+                Text(tr("Layer")).tag(true)
             }.pickerStyle(.segmented).labelsHidden()
             if addIsLayer {
-                TextField("Layer name (e.g. tvLayer)", text: $addName).textFieldStyle(.roundedBorder)
-                Text("A layer is a mode you activate by holding a key (the Layer action). It inherits Global.")
+                TextField(rf("Layer name","按键层名称"), text: $addName).textFieldStyle(.roundedBorder)
+                Text(rf("Hold a layer key to activate its bindings.", "按住绑定的按键即可临时启用该层。"))
                     .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 6) {
-                    TextField("App bundle id (e.g. com.apple.Notes)", text: $addName)
+                    TextField(rf("App bundle ID","应用标识符"), text: $addName)
                         .textFieldStyle(.roundedBorder)
                     Button { chooseApp() } label: { Image(systemName: "folder") }
                         .help("Choose an app — its bundle id is filled in automatically")
                 }
                 HStack(spacing: 6) {
-                    Text("uses mode").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Text(tr("uses mode")).font(.system(size: 11)).foregroundStyle(.secondary)
                     Picker("", selection: $addTargetMode) {
-                        ForEach(sortedModeNames, id: \.self) { Text($0).tag($0) }
+                        ForEach(sortedModeNames, id: \.self) { Text($0 == config.defaultModeName ? rf("New profile","新建配置") : $0).tag($0) }
                     }.labelsHidden().frame(width: 130)
                 }
             }
             HStack {
                 Spacer()
-                Button("Cancel") { showAdd = false }
-                Button("Create") { createAdd() }
+                Button(tr("Cancel")) { showAdd = false }
+                Button(tr("Create")) { createAdd() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(addName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -255,7 +275,7 @@ struct LayoutView: View {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.prompt = "Choose"
+        panel.prompt = tr("Choose")
         if panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier {
             addName = id
         }
@@ -268,8 +288,11 @@ struct LayoutView: View {
             onSave(config.addMode(name, inherits: config.defaultModeName))
             selectedMode = name
         } else {
-            onSave(config.setAppProfile(bundleID: name, mode: addTargetMode))
-            selectedMode = addTargetMode
+            let own = addTargetMode == config.defaultModeName
+            let target = own ? name : addTargetMode
+            let base = own && config.modes[target] == nil ? config.addMode(target, inherits: config.defaultModeName) : config
+            onSave(base.setAppProfile(bundleID: name, mode: target))
+            selectedMode = target
         }
         showAdd = false
     }
@@ -301,7 +324,7 @@ struct LayoutView: View {
                 // The remote reflects the SELECTED input persistently (so it doesn't desync when
                 // the mouse moves toward the editor); it follows hover only when nothing is
                 // selected. `editBase` maps the selected row (e.g. ring.up.hold) to its element.
-                RemoteView(highlightedKey: .constant(selectedKey != nil ? editBase : highlightedKey),
+                RemoteView(highlightedKey: .constant(selectedKey != nil ? (editBase == "button.select" ? "select" : editBase) : highlightedKey),
                            onSelect: onSave == nil ? nil : { key in
                     selectedKey = key       // click a remote button → open its editor row + keep it lit
                     highlightedKey = key
@@ -325,7 +348,7 @@ struct LayoutView: View {
 
     private func groupCard(_ group: InputGroup) -> some View {
         VStack(spacing: 0) {
-            Text(group.name.uppercased())
+            Text(tr(group.name).uppercased())
                 .font(.system(size: 11, weight: .heavy)).tracking(1)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -345,13 +368,12 @@ struct LayoutView: View {
         let r = resolve(keyFor(row.key))
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.name).font(.system(size: 13.5, weight: .medium))
-                Text(row.key).font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
+                Text(tr(row.name)).font(.system(size: 13.5, weight: .medium))
+
             }
             .frame(minWidth: 150, alignment: .leading)
             Spacer(minLength: 8)
-            Text(r.label)
+            Text(tr(r.label))
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(r.kind == .system ? .secondary : .primary)
                 .multilineTextAlignment(.trailing)
@@ -389,7 +411,7 @@ struct LayoutView: View {
         case .inherited: bg = Color.secondary.opacity(dark ? 0.30 : 0.20);  fg = .primary.opacity(0.85)
         case .system:    bg = Color.secondary.opacity(dark ? 0.22 : 0.14);  fg = .primary.opacity(0.62)
         }
-        return Text(r.tag)
+        return Text(tr(r.tag))
             .font(.system(size: 10.5, weight: .bold)).tracking(0.3)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(Capsule().fill(bg))
@@ -437,7 +459,7 @@ struct LayoutView: View {
             InputRow(key: "ring.down",    name: "Ring ↓"),
             InputRow(key: "ring.left",    name: "Ring ←"),
             InputRow(key: "ring.right",   name: "Ring →"),
-            InputRow(key: "select",       name: "Center click"),
+            InputRow(key: "button.select",       name: "Center click"),
             InputRow(key: "touch",        name: "Touch surface"),
         ]),
         InputGroup(name: "Buttons", rows: [
@@ -463,7 +485,7 @@ struct LayoutView: View {
     /// The remote's native behavior text for an unbound key.
     private static func nativeLabel(_ key: String) -> String {
         switch key {
-        case "select":            return "Click"
+        case "button.select":            return "Click"
         case "touch":             return "Move · Scroll · Swipe"
         case "button.siri":       return "Siri"
         case "button.playPause":  return "Play / Pause"
@@ -576,13 +598,13 @@ struct LayoutView: View {
         let theSlots = slots(for: base)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text("EDIT").font(.system(size: 11, weight: .heavy)).tracking(1).foregroundStyle(.secondary)
-                Text(Self.inputName(base)).font(.system(size: 13, weight: .semibold))
+                Text(tr("EDIT")).font(.system(size: 11, weight: .heavy)).tracking(1).foregroundStyle(.secondary)
+                Text(tr(Self.inputName(base))).font(.system(size: 13, weight: .semibold))
                 if let layer = editLayer {
                     Text("· layer \(layer)").font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Color.accentColor)
                 }
-                Text("in \(mode == config.defaultModeName ? "Global" : mode)")
+                Text(mode == config.defaultModeName ? tr("Global") : mode)
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                 Spacer()
                 Button { selectedKey = nil } label: {
@@ -593,13 +615,13 @@ struct LayoutView: View {
             .background(Color.secondary.opacity(0.06))
 
             if theSlots.isEmpty {
-                Text("This input is handled natively and isn't remappable here.")
+                Text(tr("This input is handled natively and isn't remappable here."))
                     .font(.system(size: 12)).foregroundStyle(.secondary).padding(16)
             } else {
                 ForEach(Array(theSlots.enumerated()), id: \.element.slotKey) { idx, slot in
                     if idx > 0 { Divider() }
                     HStack(spacing: 12) {
-                        Text(slot.label).font(.system(size: 13, weight: .medium))
+                        Text(tr(slot.label)).font(.system(size: 13, weight: .medium))
                             .frame(width: 92, alignment: .leading)
                         ActionSlotEditor(
                             action: config.modes[mode]?.bindings[keyFor(slot.slotKey)],
@@ -630,7 +652,7 @@ private struct ActionSlotEditor: View {
         case none = "None", keystroke = "Keystroke", pushToTalk = "Push to talk",
              workflow = "Workflow",
              media = "Media", mouse = "Mouse",
-             launchApp = "Launch app", openURL = "Open URL", shell = "Shell",
+             launchApp = "Launch app", openURL = "Open URL", shell = "Shell", shortcut = "Shortcut", sequence = "Key sequence",
              applescript = "AppleScript", space = "Switch space", brightness = "Brightness",
              layer = "Layer", mode = "Mode", repeatKey = "Repeat key",
              fullscreen = "Full screen", minimize = "Minimise",
@@ -662,28 +684,30 @@ private struct ActionSlotEditor: View {
                 // destructive removal; wait for the user to type (commit on submit / focus-loss).
                 if newKind == .none || build() != nil { commit() }
             })) {
-                Text(Kind.none.rawValue).tag(Kind.none)
-                Section("Keys & media") {
-                    Text(Kind.keystroke.rawValue).tag(Kind.keystroke)
-                    Text(Kind.workflow.rawValue).tag(Kind.workflow)
-                    Text(Kind.pushToTalk.rawValue).tag(Kind.pushToTalk)
-                    Text(Kind.repeatKey.rawValue).tag(Kind.repeatKey)
-                    Text(Kind.media.rawValue).tag(Kind.media)
-                    Text(Kind.mouse.rawValue).tag(Kind.mouse)
-                    Text(Kind.brightness.rawValue).tag(Kind.brightness)
+                Text(tr(Kind.none.rawValue)).tag(Kind.none)
+                Section(tr("Keys & media")) {
+                    Text(tr(Kind.keystroke.rawValue)).tag(Kind.keystroke)
+                    Text(tr(Kind.workflow.rawValue)).tag(Kind.workflow)
+                    Text(tr(Kind.pushToTalk.rawValue)).tag(Kind.pushToTalk)
+                    Text(tr(Kind.repeatKey.rawValue)).tag(Kind.repeatKey)
+                    Text(tr(Kind.media.rawValue)).tag(Kind.media)
+                    Text(tr(Kind.mouse.rawValue)).tag(Kind.mouse)
+                    Text(tr(Kind.brightness.rawValue)).tag(Kind.brightness)
                 }
-                Section("Apps & web") {
-                    Text(Kind.launchApp.rawValue).tag(Kind.launchApp)
-                    Text(Kind.openURL.rawValue).tag(Kind.openURL)
+                Section(tr("Apps & web")) {
+                    Text(tr(Kind.launchApp.rawValue)).tag(Kind.launchApp)
+                    Text(tr(Kind.openURL.rawValue)).tag(Kind.openURL)
                 }
-                Section("Scripting") {
-                    Text(Kind.shell.rawValue).tag(Kind.shell)
-                    Text(Kind.applescript.rawValue).tag(Kind.applescript)
+                Section(tr("Scripting")) {
+                    Text(tr(Kind.shortcut.rawValue)).tag(Kind.shortcut)
+                    Text(tr(Kind.sequence.rawValue)).tag(Kind.sequence)
+                    Text(tr(Kind.shell.rawValue)).tag(Kind.shell)
+                    Text(tr(Kind.applescript.rawValue)).tag(Kind.applescript)
                 }
-                Section("Modes & layers") {
-                    Text(Kind.mode.rawValue).tag(Kind.mode)
-                    Text(Kind.layer.rawValue).tag(Kind.layer)
-                    Text(Kind.space.rawValue).tag(Kind.space)
+                Section(tr("Modes & layers")) {
+                    Text(tr(Kind.mode.rawValue)).tag(Kind.mode)
+                    Text(tr(Kind.layer.rawValue)).tag(Kind.layer)
+                    Text(tr(Kind.space.rawValue)).tag(Kind.space)
                 }
             }
             .labelsHidden().frame(width: 128)
@@ -698,33 +722,37 @@ private struct ActionSlotEditor: View {
     @ViewBuilder private var param: some View {
         switch kind {
         case .none:
-            Text("does nothing").foregroundStyle(.secondary).font(.system(size: 12))
+            Text(rf("Inherit or use default", "继承上级或默认操作")).foregroundStyle(.secondary).font(.system(size: 12))
         case .fullscreen:
-            Text("toggles the frontmost window").foregroundStyle(.secondary).font(.system(size: 12))
+            Text(tr("toggles the frontmost window")).foregroundStyle(.secondary).font(.system(size: 12))
         case .minimize:
-            Text("minimises the frontmost window").foregroundStyle(.secondary).font(.system(size: 12))
+            Text(tr("minimises the frontmost window")).foregroundStyle(.secondary).font(.system(size: 12))
         case .closeWindow:
-            Text("presses the window's red close button").foregroundStyle(.secondary).font(.system(size: 12))
+            Text(tr("presses the window's red close button")).foregroundStyle(.secondary).font(.system(size: 12))
         case .appWheel:
-            Text("opens the radial launcher (settings.appWheel)").foregroundStyle(.secondary).font(.system(size: 12))
+            Text(tr("opens the radial launcher (settings.appWheel)")).foregroundStyle(.secondary).font(.system(size: 12))
         case .keystroke, .repeatKey:
-            TextField("cmd+shift+t", text: $text).textFieldStyle(.roundedBorder).frame(width: 170)
+            TextField("cmd+shift+t", text: $text).textFieldStyle(.roundedBorder).frame(width: 145)
                 .focused($focused).onSubmit(commit)
         case .pushToTalk:
             HStack(spacing: 8) {
-                TextField("cmd+shift+t", text: $text).textFieldStyle(.roundedBorder).frame(width: 170)
+                TextField("cmd+shift+t", text: $text).textFieldStyle(.roundedBorder).frame(width: 145)
                     .focused($focused).onSubmit(commit)
-                Text("fires on press AND on release")
+                Text(tr("fires on press AND on release"))
                     .font(.system(size: 10)).foregroundStyle(.secondary)
             }
+        case .shortcut:
+            TextField(rf("Shortcut name", "快捷指令名称"), text: $text).textFieldStyle(.roundedBorder).focused($focused).onSubmit(commit)
+        case .sequence:
+            TextField("cmd+c, cmd+v", text: $text).textFieldStyle(.roundedBorder).focused($focused).onSubmit(commit)
         case .shell:
-            TextField("shell command", text: $text).textFieldStyle(.roundedBorder).frame(width: 240)
+            TextField(rf("Shell command","Shell 命令"), text: $text).textFieldStyle(.roundedBorder).frame(width: 240)
                 .focused($focused).onSubmit(commit)
         case .applescript:
-            TextField("AppleScript source", text: $text).textFieldStyle(.roundedBorder).frame(width: 240)
+            TextField(rf("AppleScript source","AppleScript 脚本"), text: $text).textFieldStyle(.roundedBorder).frame(width: 240)
                 .focused($focused).onSubmit(commit)
         case .launchApp:
-            TextField("App name (e.g. Safari)", text: $text).textFieldStyle(.roundedBorder).frame(width: 200)
+            TextField(rf("App name","应用名称"), text: $text).textFieldStyle(.roundedBorder).frame(width: 200)
                 .focused($focused).onSubmit(commit)
         case .openURL:
             TextField("https://…", text: $text).textFieldStyle(.roundedBorder).frame(width: 220)
@@ -738,7 +766,7 @@ private struct ActionSlotEditor: View {
         case .layer:
             HStack(spacing: 8) {
                 enumPicker(modeNames.isEmpty ? ["global"] : modeNames)
-                Text("tap = toggle · hold = momentary")
+                Text(rf("Tap to toggle, hold to switch briefly", "轻按切换，按住临时启用"))
                     .font(.system(size: 10)).foregroundStyle(.secondary)
             }
         case .brightness:
@@ -754,7 +782,7 @@ private struct ActionSlotEditor: View {
 
     private func enumPicker(_ options: [String]) -> some View {
         Picker("", selection: Binding(get: { pick }, set: { pick = $0; commit() })) {
-            ForEach(options, id: \.self) { Text($0).tag($0) }
+            ForEach(options, id: \.self) { Text(tr($0)).tag($0) }
         }
         .labelsHidden().frame(width: 130)
     }
@@ -767,10 +795,14 @@ private struct ActionSlotEditor: View {
         case .pushToTalk(let k):      kind = .pushToTalk; text = k
         case .media(let k):           kind = .media; pick = k
         case .mouse(let op):          kind = .mouse; pick = op
+        case .launch(nil, let url?) where url.hasPrefix("shortcuts://run-shortcut?"):
+            kind = .shortcut; text = URLComponents(string:url)?.queryItems?.first(where: { $0.name == "name" })?.value ?? ""
         case .launch(let app, let url):
             if let app = app { kind = .launchApp; text = app; altLaunch = url ?? "" }
             else { kind = .openURL; text = url ?? ""; altLaunch = "" }
-        case .shell(let c):           kind = .shell; text = c
+        case .shell(let c):
+            if c.hasPrefix("# RemoteFlow keys: ") { kind = .sequence; text = String(c.dropFirst("# RemoteFlow keys: ".count)) }
+            else { kind = .shell; text = c }
         case .applescript(let s):     kind = .applescript; text = s
         case .mode(let to):           kind = .mode; pick = to
         case .layer(let n):           kind = .layer; pick = n
@@ -798,7 +830,10 @@ private struct ActionSlotEditor: View {
         }
     }
 
-    private func commit() { onChange(build()) }
+    private func commit() {
+        if kind == .sequence && !text.isEmpty && build() == nil { NSSound.beep(); return }
+        onChange(build())
+    }
 
     private func build() -> Action? {
         switch kind {
@@ -811,6 +846,14 @@ private struct ActionSlotEditor: View {
         case .mouse:       return .mouse(op: pick.isEmpty ? "click" : pick)
         case .launchApp:   return text.isEmpty ? nil : .launch(app: text, url: altLaunch.isEmpty ? nil : altLaunch)
         case .openURL:     return text.isEmpty ? nil : .launch(app: altLaunch.isEmpty ? nil : altLaunch, url: text)
+        case .shortcut:
+            guard !text.isEmpty, var url = URLComponents(string:"shortcuts://run-shortcut") else { return nil }
+            url.queryItems = [URLQueryItem(name:"name",value:text)]
+            return .launch(app:nil,url:url.string)
+        case .sequence:
+            let keys = text.split(separator:",").map { $0.trimmingCharacters(in:.whitespaces) }
+            guard !keys.isEmpty, keys.count <= 32, keys.allSatisfy({ KeyMap.parse($0) != nil }) else { return nil }
+            return .shell(command: "# RemoteFlow keys: " + keys.joined(separator:","))
         case .shell:       return text.isEmpty ? nil : .shell(command: text)
         case .applescript: return text.isEmpty ? nil : .applescript(script: text)
         case .space:       return .space(direction: pick == "left" ? -1 : 1)

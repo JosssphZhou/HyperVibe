@@ -33,4 +33,7 @@ jobs:
       # It cannot RUN here: seizing the remote needs real hardware and Accessibility permission.
       - name: Build app
         working-directory: app
-        run: ./build.sh
+        run: |
+          ./build.sh
+          HYPERVIBE_SIGN_MODE=adhoc HYPERVIBE_VERSION=0.1.0 ./create_app_bundle.sh
+          codesign --verify --strict --deep RemoteFlow.app

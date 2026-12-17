@@ -63,6 +63,9 @@ final class MacActionExecutor: ActionExecutor {
                 }
             }
             if let url = url, let u = URL(string: url) { NSWorkspace.shared.open(u) }
+        case .shell(let command) where command.hasPrefix("# RemoteFlow keys: "):
+            let keys = command.dropFirst("# RemoteFlow keys: ".count).split(separator:",").map(String.init)
+            for key in keys { Keys.synthesize(key) }
         case .shell(let command):
             Shell.run(command)
         case .applescript(let script):
@@ -434,7 +437,7 @@ final class MacWorkflowEffectSink: WorkflowEffectSinking {
 
     func beginFunctionHold() -> Bool {
         guard heldFunctionKey == nil else { return true }
-        RemoteDictationAutoSend.shared.remoteBegan()
+        if UserDefaults.standard.bool(forKey: "autoSend") { RemoteDictationAutoSend.shared.remoteBegan() }
         heldFunctionKey = Keys.holdBegin("fn")
         if heldFunctionKey != nil {
             rmDebug("🎙️ Fn down")

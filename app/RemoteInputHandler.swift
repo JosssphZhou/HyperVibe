@@ -589,6 +589,7 @@ class RemoteInputHandler {
     }
 
     /// Decoded HID fields; all button state and routing live at this boundary.
+    private var capturedButtons = Set<String>()
     func handleButtonInput(usagePage: UInt32, usage: UInt32, value intValue: Int) {
         let identified = identifyButton(page: usagePage, usage: usage)
         rmDebug(String(format: "🎮 HID event: page=0x%X usage=0x%X value=%d → %@",
@@ -603,6 +604,16 @@ class RemoteInputHandler {
             return
         }
         buttonState[buttonName] = isPressed
+        if capturedButtons.contains(buttonName) {
+            if !isPressed { capturedButtons.remove(buttonName) }
+            return
+        }
+        if isPressed && RemoteLearning.active && !Self.isAppWheelOpen {
+            capturedButtons.insert(buttonName)
+            let key = Self.configKey(for: buttonName)
+            DispatchQueue.main.async { NotificationCenter.default.post(name: RemoteLearning.picked, object: key) }
+            return
+        }
         if isPressed { Self.lastButtonWasWheelConsumed = false }
         // Consume the complete physical pair even if its press just closed the wheel.
         // Do this before Power/brightness and ordinary press bookkeeping can cause effects.
@@ -708,7 +719,7 @@ class RemoteInputHandler {
         if buttonName == "select" {
             let key = RemoteInputHandler.configKey(for: buttonName)
             if workflowInputRouter.isOpen(button: buttonName)
-                || controller?.resolvedAction(for: key)?.isWorkflow == true {
+                || ["", ".hold", ".double", ".triple", ".hold2", ".hold3"].contains(where: { controller?.resolvedAction(for: key + $0) != nil }) {
                 routeButton(buttonName, pressed: pressed)
                 return
             }
@@ -1613,6 +1624,7 @@ class RemoteInputHandler {
             endPressScopedWork(name)
         }
         releaseWorkflowInputs(suppressNextRelease: false)
+        capturedButtons.removeAll()
         buttonState.removeAll()
         wheelConsumedButtons.removeAll()
         if Self.isAppWheelOpen { onAppWheelButton?("back") }

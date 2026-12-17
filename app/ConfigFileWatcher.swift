@@ -23,7 +23,7 @@ final class ConfigFileWatcher {
     private var pendingReload: DispatchWorkItem?
 
     private func start() {
-        let fd = open(url.path, O_EVTONLY)
+        let fd = open(FileManager.default.fileExists(atPath: url.path) ? url.path : url.deletingLastPathComponent().path, O_EVTONLY)
         guard fd >= 0 else {
             NSLog("[siriRemote] cannot watch \(url.path)")
             return

@@ -26,7 +26,7 @@ final class SettingsWindowController {
             // Layout tab (wider) is selected vs. the Tuning tab.
             hosting.sizingOptions = [.preferredContentSize]
             let win = NSWindow(contentViewController: hosting)
-            win.title = "siriRemote Settings"
+            win.title = "RemoteFlow"
             win.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
             win.titlebarAppearsTransparent = true
             win.titleVisibility = .hidden
@@ -47,6 +47,7 @@ final class SettingsWindowController {
             closeObserver = NotificationCenter.default.addObserver(
                 forName: NSWindow.willCloseNotification, object: win, queue: .main
             ) { [weak self] _ in
+                RemoteLearning.active = false
                 self?.model.device.stop()
             }
 

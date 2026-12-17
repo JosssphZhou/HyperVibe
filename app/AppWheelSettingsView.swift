@@ -16,16 +16,16 @@ struct AppWheelSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("轮盘").font(.title2.bold())
-            Text("电视键打开或关闭；触摸圆环选择，抬手保留选项，按中心确认，返回键取消。打开时不会执行项目。")
+            Text(tr("Wheel")).font(.title2.bold())
+            Text(tr("Touch the ring to select, press the center to open, or press Back to cancel."))
                 .foregroundStyle(.secondary)
-            Text("按列表顺序从顶部顺时针排列。建议最多放 8 项，便于识别和选择。")
+            Text(tr("Items run clockwise from the top. We recommend up to eight."))
                 .font(.caption).foregroundStyle(.secondary)
             if let error = error {
                 Text(error).foregroundStyle(.red).textSelection(.enabled)
             }
             if items.isEmpty {
-                Text("轮盘还没有项目。添加常用应用、快捷键或网址后即可使用。")
+                Text(tr("Add an app, shortcut or website to the wheel."))
                     .padding(.vertical, 24).foregroundStyle(.secondary)
             }
             ScrollView {
@@ -40,16 +40,16 @@ struct AppWheelSettingsView: View {
                                 Text(detail(item)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                                 if case .launch(let app?, _) = item.action,
                                    ActionVisual.applicationURL(named: app) == nil {
-                                    Text("找不到此应用，请重新选择。").font(.caption).foregroundStyle(.orange)
+                                    Text(tr("App not found. Choose another app.")).font(.caption).foregroundStyle(.orange)
                                 }
                             }
                             Spacer()
                             Button { move(index, -1) } label: { Image(systemName: "arrow.up") }
-                                .disabled(index == 0).help("上移").accessibilityLabel("上移 \(item.name)")
+                                .disabled(index == 0).help(tr("Move up")).accessibilityLabel("上移 \(item.name)")
                             Button { move(index, 1) } label: { Image(systemName: "arrow.down") }
-                                .disabled(index == items.count - 1).help("下移").accessibilityLabel("下移 \(item.name)")
-                            Button("编辑") { editing = Edit(index: index, item: item) }
-                            Button("删除") {
+                                .disabled(index == items.count - 1).help(tr("Move down")).accessibilityLabel("下移 \(item.name)")
+                            Button(tr("Edit")) { editing = Edit(index: index, item: item) }
+                            Button(tr("Delete")) {
                                 var changed = items
                                 changed.remove(at: index)
                                 save(changed)
@@ -60,10 +60,10 @@ struct AppWheelSettingsView: View {
                     }
                 }
             }
-            Button("添加项目…") {
+            Button(tr("Add item…")) {
                 editing = Edit(index: nil, item: AppWheelItem(name: "", action: .launch(app: "", url: nil)))
             }
-            Text("保存后立即生效。快捷键发送给当前正在使用的应用。")
+            Text(tr("Changes apply immediately. Shortcuts go to the active app."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(22)
@@ -86,7 +86,7 @@ struct AppWheelSettingsView: View {
 
     private func save(_ changed: [AppWheelItem]) {
         do { try onSave(changed); error = nil }
-        catch { self.error = "保存失败：\(error.localizedDescription)" }
+        catch { self.error = rf("Save failed: ", "保存失败：") + error.localizedDescription }
     }
 
     private func move(_ index: Int, _ offset: Int) {
@@ -106,7 +106,7 @@ struct AppWheelSettingsView: View {
 
 private enum WheelEditError: LocalizedError {
     case changed
-    var errorDescription: String? { "轮盘已在其他地方更新，请关闭编辑窗口后重试。" }
+    var errorDescription: String? { rf("The wheel changed. Reopen the editor.", "轮盘已在其他地方更新，请关闭编辑窗口后重试。") }
 }
 
 private struct AppWheelItemEditor: View {
@@ -116,7 +116,7 @@ private struct AppWheelItemEditor: View {
     @State private var kind: Kind
     @State private var value: String
     @State private var error: String?
-    private enum Kind: String, CaseIterable { case app = "应用", keys = "快捷键", url = "网址" }
+    private enum Kind: String, CaseIterable { case app = "Application", keys = "Keyboard shortcut", url = "Website" }
 
     init(item: AppWheelItem, onSave: @escaping (AppWheelItem) throws -> Void) {
         self.onSave = onSave
@@ -131,25 +131,25 @@ private struct AppWheelItemEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("编辑轮盘项目").font(.title2.bold())
-            TextField("名称", text: $name)
-            Picker("类型", selection: $kind) {
-                ForEach(Kind.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            Text(tr("Edit wheel item")).font(.title2.bold())
+            TextField(tr("Name"), text: $name)
+            Picker(tr("Type"), selection: $kind) {
+                ForEach(Kind.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0) }
             }
             .onChange(of: kind) { _ in value = ""; error = nil }
             switch kind {
             case .app:
                 HStack {
-                    TextField("应用路径或 Bundle ID", text: $value)
-                    Button("选择应用…", action: chooseApplication)
+                    TextField(tr("App path or bundle ID"), text: $value)
+                    Button(tr("Choose app…"), action: chooseApplication)
                 }
                 if !value.isEmpty && ActionVisual.applicationURL(named: value) == nil {
-                    Text("找不到此应用。可以保留项目，安装后再使用，或重新选择。")
+                    Text(tr("App not found. Install it later or choose another app."))
                         .font(.caption).foregroundStyle(.orange)
                 }
             case .keys:
-                TextField("例如 cmd+shift+p 或 return", text: $value)
-                Text("组合键使用 + 连接，执行一次后关闭轮盘。")
+                TextField(tr("Example: cmd+shift+p or return"), text: $value)
+                Text(tr("Join keys with +. The wheel closes after running the shortcut."))
                     .font(.caption).foregroundStyle(.secondary)
             case .url:
                 TextField("https://example.com", text: $value)
@@ -157,8 +157,8 @@ private struct AppWheelItemEditor: View {
             if let error = error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             HStack {
                 Spacer()
-                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("保存", action: save).keyboardShortcut(.defaultAction)
+                Button(tr("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(tr("Save"), action: save).keyboardShortcut(.defaultAction)
             }
         }
         .textFieldStyle(.roundedBorder)
@@ -167,7 +167,7 @@ private struct AppWheelItemEditor: View {
 
     private func chooseApplication() {
         let panel = NSOpenPanel()
-        panel.title = "选择应用"
+        panel.title = tr("Choose app")
         panel.allowedContentTypes = [.applicationBundle]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowsMultipleSelection = false
@@ -188,7 +188,7 @@ private struct AppWheelItemEditor: View {
         case .url: action = .launch(app: nil, url: target)
         case .keys:
             guard let parsed = KeyMap.parse(target), parsed.mainKey != nil else {
-                error = "快捷键无效，请填写一个按键及可选的修饰键，例如 cmd+c。"
+                error = rf("Use a key with optional modifiers, such as cmd+c.", "请输入有效快捷键，例如 cmd+c。")
                 return
             }
             action = .keystroke(keys: target)
@@ -196,6 +196,6 @@ private struct AppWheelItemEditor: View {
         let item = AppWheelItem(name: name.trimmingCharacters(in: .whitespacesAndNewlines), action: action)
         if let message = item.validationMessage { error = message; return }
         do { try onSave(item) }
-        catch { self.error = "保存失败：\(error.localizedDescription)" }
+        catch { self.error = rf("Save failed: ", "保存失败：") + error.localizedDescription }
     }
 }

@@ -39,7 +39,7 @@ final class MenuBarManager {
     init(statusItem: NSStatusItem) {
         self.statusItem = statusItem
         self.menu = NSMenu()
-        self.statusMenuItem = NSMenuItem(title: "Status: Disconnected", action: nil, keyEquivalent: "")
+        self.statusMenuItem = NSMenuItem(title: tr("Status: Disconnected"), action: nil, keyEquivalent: "")
         setupMenuBar()
     }
 
@@ -93,7 +93,7 @@ final class MenuBarManager {
     private func rebuildMenu() {
         menu.removeAllItems()
 
-        let titleItem = NSMenuItem(title: "siriRemote", action: nil, keyEquivalent: "")
+        let titleItem = NSMenuItem(title: "RemoteFlow", action: nil, keyEquivalent: "")
         titleItem.isEnabled = false
         menu.addItem(titleItem)
 
@@ -102,12 +102,12 @@ final class MenuBarManager {
         menu.addItem(statusMenuItem)
 
         menu.addItem(.separator())
-        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: tr("Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
 
         menu.addItem(.separator())
-        let quitItem = NSMenuItem(title: "Quit", action: #selector(quitApp), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: tr("Quit"), action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
     }
@@ -117,7 +117,7 @@ final class MenuBarManager {
     func updateConnectionStatus(connected: Bool) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            self.statusMenuItem.title = connected ? "Status: Connected ✓" : "Status: Disconnected"
+            self.statusMenuItem.title = connected ? tr("Status: Connected ✓") : tr("Status: Disconnected")
             self.statusItem.button?.appearsDisabled = !connected
         }
     }

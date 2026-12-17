@@ -1,6 +1,6 @@
-// make_app_icon.swift — generates the HyperVibe app-icon .iconset (a space-gray squircle with a
+// make_app_icon.swift — generates the RemoteFlow app-icon .iconset (a space-gray squircle with a
 // silver 3rd-gen Siri Remote glyph). Writes PNGs into the iconset directory given as the first
-// argument (default ./HyperVibe.iconset). `create_app_bundle.sh` then runs `iconutil` to pack the
+// argument (default ./RemoteFlow.iconset). `create_app_bundle.sh` then runs `iconutil` to pack the
 // .icns. Run standalone: `swift tools/make_app_icon.swift <out.iconset>`.
 import AppKit
 
@@ -20,9 +20,9 @@ func makeIcon(_ px: CGFloat) -> NSImage {
 
     // Space-gray vertical gradient body.
     NSGradient(colors: [
-        NSColor(srgbRed: 0.205, green: 0.215, blue: 0.245, alpha: 1),
-        NSColor(srgbRed: 0.10, green: 0.105, blue: 0.125, alpha: 1),
-        NSColor(srgbRed: 0.045, green: 0.05, blue: 0.062, alpha: 1),
+        NSColor(srgbRed: 0.08, green: 0.52, blue: 1.0, alpha: 1),
+        NSColor(srgbRed: 0.10, green: 0.22, blue: 0.86, alpha: 1),
+        NSColor(srgbRed: 0.06, green: 0.04, blue: 0.32, alpha: 1),
     ])!.draw(in: rect, angle: -90)
 
     // Subtle blue accent glow, low-center, behind the remote.
@@ -75,7 +75,7 @@ func makeIcon(_ px: CGFloat) -> NSImage {
     return img
 }
 
-let outArg = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "./HyperVibe.iconset"
+let outArg = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "./RemoteFlow.iconset"
 let iconset = URL(fileURLWithPath: outArg)
 try? FileManager.default.removeItem(at: iconset)
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)

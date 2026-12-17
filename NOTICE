@@ -55,3 +55,6 @@ Changes through 2026-11-01 (1d2132c) include radial app selection, composer
 focus, scrolling, dictation completion and a startup fix. This source snapshot
 replaces a private app identifier with org.example.team, updates documentation
 and includes a portable wheel example. Original notices are retained.
+
+2026-12-17  RemoteFlow beta changes include bilingual setup, application
+profiles, physical input learning, wheel presets and configuration migration.

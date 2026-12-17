@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# Build script for HyperVibe
+# Build script for RemoteFlow
 # Make sure Xcode Command Line Tools are installed: xcode-select --install
 
 set -e
 
-echo "Building HyperVibe..."
+echo "Building RemoteFlow..."
 
 SWIFT_FILES=(
     "main.swift"
@@ -101,7 +101,7 @@ clang -c -O2 -Wall -Wextra -Werror \
 swiftc \
     -sdk "$SDK_PATH" \
     -target "$TARGET" \
-    -o HyperVibe \
+    -o RemoteFlow \
     "${SWIFT_FILES[@]}" \
     BuiltinMicRingWriter.o \
     -import-objc-header SiriRemote-Bridging-Header.h \
@@ -125,7 +125,7 @@ if [ $? -eq 0 ]; then
     echo "  ./create_app_bundle.sh"
     echo ""
     echo "Or run directly with:"
-    echo "  ./HyperVibe"
+    echo "  ./RemoteFlow"
 else
     echo ""
     echo "✗ Build failed!"

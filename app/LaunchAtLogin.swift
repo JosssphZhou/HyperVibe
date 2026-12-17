@@ -56,9 +56,9 @@ enum LaunchAtLogin {
         case .enabled:  return nil
         case .disabled: return nil
         case .requiresApproval:
-            return "Approve HyperVibe in System Settings → General → Login Items to finish enabling."
+            return rf("Approve RemoteFlow under Login Items in System Settings.", "在系统设置的登录项中允许 RemoteFlow。")
         case .unavailable:
-            return "Unavailable — run the packaged HyperVibe.app (not the bare ./HyperVibe binary)."
+            return rf("Launch RemoteFlow.app to use this setting.", "请从 RemoteFlow.app 启动。")
         }
     }
 

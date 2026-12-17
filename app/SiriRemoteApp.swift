@@ -45,7 +45,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var tunePersistWork: DispatchWorkItem?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
-        print("🚀 HyperVibe starting...")
+        print("RemoteFlow starting")
+        // Edit a standalone profile without taking over media keys or requesting HID permissions.
+        if let index = CommandLine.arguments.firstIndex(of: "--edit-profile") {
+            guard index + 1 < CommandLine.arguments.count, CommandLine.arguments[index+1].hasPrefix("/"), CommandLine.arguments[index+1].hasSuffix(".jsonc") else { exit(2) }
+            let config = ConfigStore.loadConfig()
+            let model = SettingsModel(initial: TuneSettings(seed: config.settings))
+            model.config = config
+            settingsModel = model
+            model.onApply = { [weak self] _ in self?.scheduleTunePersist() }
+            settingsWindow = SettingsWindowController(model: model)
+            NSApp.setActivationPolicy(.regular)
+            settingsWindow?.show()
+            return
+        }
 
         // `--enable-login-item` / `--disable-login-item`: apply and exit, before anything is wired
         // up or the remote is seized. Registration has to come from the app bundle itself, so this
@@ -231,7 +244,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow = settingsWin
         menuBarManager.onOpenSettings = { [weak settingsWin] in settingsWin?.show() }
         // Convenience: `./HyperVibe --settings` pops the window open immediately.
-        if CommandLine.arguments.contains("--settings") {
+        if !FileManager.default.fileExists(atPath: ConfigStore.path.path) || CommandLine.arguments.contains("--settings") {
             DispatchQueue.main.async { settingsWin.show() }
         }
 
