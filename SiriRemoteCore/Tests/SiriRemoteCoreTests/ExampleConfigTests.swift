@@ -32,10 +32,10 @@ final class ExampleConfigTests: XCTestCase {
         XCTAssertEqual(config.appProfiles["com.openai.codex"], "codex")
         XCTAssertEqual(config.appProfiles["com.google.Chrome"], "chrome")
         XCTAssertEqual(config.appProfiles["default"], "global")
-        XCTAssertEqual(
-            config.modes["codex"]?.bindings["button.select"],
-            .workflow(intent: .primary)
-        )
+        // Keep the clickpad available for native click and drag in every profile.
+        XCTAssertNil(config.modes["global"]?.bindings["button.select"])
+        XCTAssertNil(config.modes["codex"]?.bindings["button.select"])
+        XCTAssertEqual(config.modes["codex"]?.bindings["button.playPause"], .keystroke(keys: "cmd+b"))
         XCTAssertNil(config.modes["chrome"]?.bindings["button.select"])
         XCTAssertNil(config.modes["global"]?.bindings["button.power"])
     }
