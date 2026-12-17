@@ -8,6 +8,8 @@ final class WorkflowIntentExecutorTests: XCTestCase {
         var activatedBundles: [String] = []
         var canBeginFunctionHold = true
 
+        func focusBottomTextArea(bundleIdentifier: String) -> Bool { true }
+
         func tapKey(_ keys: String) {
             events.append("tap:\(keys)")
         }
